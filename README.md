@@ -19,6 +19,12 @@ The discrepancy persists with 1,000 complete pairs on SciPy 1.18.1 and NumPy 2.5
 
 ![Sample sizes producing out-of-range estimates, and the effect of clipping](docs/figures/ranks.svg)
 
+## Prior work
+
+[SciPy issue 6061](https://github.com/scipy/scipy/issues/6061) records out-of-range Spearman coefficients in an earlier masked computation. [NumPy’s correlation documentation](https://numpy.org/doc/stable/reference/generated/numpy.corrcoef.html) explains the use of clipping for rounding errors. The [masked path](https://github.com/numpy/numpy/blob/afcbc6d21a88a7b59c5bfe115198e24ed51b3dae/numpy/ma/extras.py#L1722-L1730) divides by a rounded product of standard deviations.
+
+The proof follows a one-step overshoot through the Student transformation on a family of tied ranks. An exact permutation calculation supplies a separate finite-sample comparison.
+
 ## An exact family
 
 Suppose one observation is high and the others are tied low. For $n=3\cdot4^j$ complete pairs, the sample variance of their average ranks is $n/4$. The rounded square root, squared and rounded again, gives the predecessor of this variance. On the modeled path this produces the same coefficient $1+2^{-52}$ at every scale.
