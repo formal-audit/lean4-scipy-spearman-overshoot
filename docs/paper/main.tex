@@ -1,0 +1,291 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1.08in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,graphicx,microtype,xcolor}
+\definecolor{marine}{HTML}{005A71}
+\usepackage[colorlinks=true,linkcolor=marine,citecolor=marine,urlcolor=marine]{hyperref}
+\newtheorem{theorem}{Theorem}[section]
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\setlength{\parskip}{.25em}
+\setlength{\emergencystretch}{2em}
+\author{}
+\date{}
+\title{A perfect rank match with a reported\\ p-value of one}
+\newcommand{\NN}{\operatorname{RN}}
+\newcommand{\proj}{\operatorname{proj}}
+\newcommand{\df}{\nu}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+SciPy's \code{spearmanr} can report a two-sided p-value of one on a
+perfect rank match when omitting missing data. The correlation exceeds
+one by a binary64 spacing. A safeguard clips the quotient inside a
+square root, changing a pole of the Student transformation into a zero.
+A family with one high rank and a tied lower block gives the same
+normalization trace at sample sizes $3\cdot 4^j$. Its exact absolute
+permutation probability is $1/n$. The bounded form of the squared Student
+statistic exhibits the discontinuity and admits a direct repair by
+projection. Lean proofs treat the rank algebra, permutation mass,
+normalized binary computation and transformed statistic. Software tests
+cover both signs, missing rows, ordinary and masked paths, and the
+candidate correction.
+\end{abstract}
+
+\section{Omission on a perfectly ordered sample}
+
+For $x=(0,1,2,3)$ append a missing value to the first column and an
+extra number to the second. With SciPy 1.18.1 and NumPy 2.5.5,
+\begin{verbatim}
+x = np.arange(4.)
+stats.spearmanr(np.r_[x, np.nan], np.arange(5.), nan_policy="omit")
+\end{verbatim}
+returns a coefficient of $1.0000000000000002$ and a p-value of 1.
+Deleting the missing pair by hand gives a coefficient of 1 and a
+p-value of 0. With 1000 complete pairs of consecutive integers the
+same discrepancy holds. Negating one column changes the sign of the
+coefficient but preserves the discrepancy.
+
+The library documents the range $[-1,1]$ and distinguishes its
+asymptotic p-value from permutation inference \cite{api}. The change
+from zero to one is more consequential than the tiny error in the
+coefficient suggests. In a one-sided test the perfectly positive and
+perfectly negative cases both give $1/2$ in either direction. The
+explanation lies in the transformation applied to the out-of-range
+coefficient.
+
+\section{A finite permutation reference}
+
+Take $n>2$ and let $x^{(i)}$ be zero at every index except $i$, where
+it is one. This represents a binary attribute recording a single
+occurrence. The average rank of observation $l$ in any vector $x$ is
+\[
+ R_l(x)=\tfrac12\left(1+2\#\{h:x_h<x_l\}+\#\{h:x_h=x_l\}\right).
+\]
+Define $u_i(l)=2R_l(x^{(i)})-(n+1)$, the doubled centered rank,
+and let $D_{ij}=\sum_l u_i(l)u_j(l)$. Identical squared norms imply
+$\rho_{ij}=D_{ij}/D_{ii}$. For an absolute-correlation permutation
+test use the squared threshold $a$ and define
+\[
+ M_i(a)=\frac1n\#\{j:\rho_{ij}^2\ge a\}.
+\]
+Under a uniform random pairing each high position occurs equally
+often, since the low positions admit $(n-1)!$ orderings. This is an
+exact discrete calculation. The distinction from a continuous
+approximation matters even when all ranks agree \cite{perm}.
+
+\begin{theorem}[Marked ranks]\label{thm:ranks}
+The profiles and inner products satisfy
+\[
+ u_i(l)=n\mathbf1_{\{l=i\}}-1,\qquad
+ \sum_l u_i(l)=0,\qquad D_{ij}=n^2\mathbf1_{\{i=j\}}-n.
+\]
+The sample variance of the ranks is $n/4$, and
+\[
+ \rho_{ij}=
+ \begin{cases}1&i=j,\\-1/(n-1)&i\ne j.\end{cases}
+ \qquad M_i(1)=1/n,\qquad M_i(0)=1.
+\]
+\end{theorem}
+\begin{proof}
+The high value has rank $n$, and the tied low block has rank $n/2$.
+Substitution gives the profile and its zero sum. Multiplying by
+$u_j$ and using that sum gives $D_{ij}=nu_j(i)$. The sample variance
+is $D_{ii}/(4(n-1))=n/4$. The ratio follows by division. Since
+$n>2$, the off-diagonal absolute correlation is strictly below one.
+Only the matching position attains squared threshold one, and every
+position attains threshold zero.
+\end{proof}
+
+For comparison, on an untied sample in perfect order, the only
+permutations attaining absolute correlation one are the identical and
+reversed orders. This follows from equality in the centered inner-product
+bound. Their finite mass is $2/n!$. The marked family makes an analogous
+finite probability easy to evaluate at much larger $n$.
+
+\section{Where the Student transformation fails}
+
+For $\df>0$ degrees of freedom the software computes
+\[
+ t=r\sqrt{\max\left(\frac{\df}{(r+1)(1-r)},0\right)}.
+\]
+At $r=\pm1$ use the corresponding signed infinite endpoint.
+The usual two-sided output is twice the lower Student tail at $-|t|$
+\cite{student}. By symmetry this is 1 at zero and 0 at the infinite
+endpoint. These properties of the continuous reference distribution
+are distinct from the exact permutation masses.
+
+Work with $E_\df(r)=t^2/(\df+t^2)$, extended to 1 at either infinite
+endpoint. This bounded transformation is increasing in $|t|$ and
+avoids formal arithmetic on infinities. Write
+$\proj(r)=\max(-1,\min(1,r))$.
+
+\begin{theorem}[Bounded transform]\label{thm:decision}
+For rational $\df>0$ and $r$ the clipped-radicand rule gives
+\[
+ E_\df(r)=
+ \begin{cases}
+ r^2 & |r|\le1,\\
+ 0 & |r|>1.
+ \end{cases}
+ \qquad E_\df(\proj(r))=\min(r^2,1).
+\]
+For every $y\in[-1,1]\cap\mathbb Q$,
+$|\proj(r)-y|\le|r-y|$.
+\end{theorem}
+\begin{proof}
+For $|r|<1$ the denominator is positive. Substituting
+$t^2=r^2\df/(1-r^2)$ and cancelling positive factors gives $r^2$.
+The endpoint definition gives the same expression at equality.
+Outside the interval the denominator is negative. Clipping replaces
+the quotient by zero. Projection leaves the interior unchanged and
+maps the exterior to an endpoint. Each endpoint lies between an
+exterior argument on that side and any point in the interval, giving
+the distance inequality.
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=.94\linewidth]{../figures/ranks.pdf}
+\caption{The upper band uses the sample variance $n(n+1)/12$ of
+untied ranks and binary64 normalization by the rounded product.
+The lower table contrasts the endpoints and nearest representable
+neighbors on either side of one.}
+\end{figure}
+
+\section{A shared binary64 trace}
+
+The masked routine drops incomplete pairs, ranks the retained rows
+and calls NumPy's masked correlation \cite{masked}. That implementation
+computes a sample covariance matrix, takes square roots of its diagonal,
+forms their rounded outer product and divides by the product.
+For identical ranked data, put $v$ for the computed variance. The
+coefficient is
+\[
+ s=\NN(\sqrt{v}),\qquad p=\NN(s^2),\qquad r=\NN(v/p).
+\]
+Rounding is to nearest with ties to even. The ordinary correlation
+routine divides successively by the standard deviations and clips the
+result \cite{ordinary}. Only the product path is modeled here.
+
+For integer $z$ and $d>0$, let $N(z,d)$ be the nearest integer to
+$z/d$ with ties to even. Let $H(z)$ be the nearest integer to $\sqrt z$
+for a nonnegative integer $z$, obtained by comparison of $4z$ to the
+squared odd integer above twice the floor root. No equality is possible.
+Define
+\[
+ U=2^{52},\quad V=3\cdot2^{51},\quad S=H(V2^{53}),\quad
+ P=N(S^2,2^{53}),\quad R=N(VU,P).
+\]
+
+\newpage
+\begin{theorem}[Normalization]\label{thm:binary}
+For $q=N(z,d)$, $2|z-dq|\le d$ with $q$ even in case of equality.
+For integers $v,p$ with $0<p<2^{53}$,
+\[
+ N(vU,p)>U\quad\Longleftrightarrow\quad p<v.
+\]
+For the marked sample of size $n=3\cdot4^j$ with $j\in\N$ the exact
+variance is $V4^j/2^{53}$. The normalized computations give
+\[
+ S=7800463371553962,\quad
+ P=V-1,\quad R=U+1,\quad N(R+U,2)=U.
+\]
+\end{theorem}
+\begin{proof}
+For $z=dq_0+h$ with $0\le h<d$, the nearest quotient is $q_0$ or
+$q_0+1$. The respective absolute errors are $h$ and $d-h$, with
+even parity deciding a tie. For $q=N(vU,p)$, if $q\ge U+1$ and $v\le p$,
+then $pq-vU\ge p$, impossible. If $v>p$ and $q\le U$ then
+$vU-pq\ge U>p/2$, also impossible. This proves the equivalence.
+
+Substitute $n$ into $n/4$. The integer root is certified by
+$(2S-1)^2<4V2^{53}<(2S+1)^2$. The nearest product has
+$2|S^2-(V-1)2^{53}|<2^{53}$. For the ratio, the residual at $U+1$
+is $U-(V-1)$, of magnitude less than $(V-1)/2$. Finally
+$(R+U)/2=U+1/2$ rounds to even $U$. The exact integer computations
+are checked by the kernel.
+\end{proof}
+
+The scaled variance lies in $[2^{2j-1},2^{2j})$. Its square root
+has grid unit $2^{j-53}$. Hence $s=S2^{j-53}$ and the product grid
+unit is $2^{2j-53}$, giving $p=P2^{2j-53}$. The unrounded quotient
+is slightly greater than one, with grid spacing $2^{-52}$. The rounded
+value is $R/U=1+2^{-52}$. In binary64 the addition $r+1$ ties to 2.
+The subtraction $1-r$ gives $-2^{-52}$ exactly. Thus the computed
+denominator is $-2^{-51}$. Reversing ranks interchanges the roles of
+the factors up to signs and also yields a negative denominator.
+
+The normalized integer calculation admits unbounded exponents and
+does not guarantee arbitrary array sizes. A sufficient bound for
+ordinary binary64 intermediates in this rank family is $n\le2^{26}$.
+The rank totals and twice-centered ranks are then within exact integer
+range, and the sum of the squared doubled ranks is $n(n-1)<2^{52}$.
+The low block's rank sum and the sum of doubled ranks for centering
+are also within $2^{53}$. All contributing squares are nonnegative
+quarter-integers, so partial sums meet the same bound. The masked
+observation count uses binary32 up to $2^{24}$, then binary64. Counts
+of unit entries and the divisor $n-1$ remain exact. The sample
+variance $n/4$ is representable. The quotient of $\df=n-2$ by
+$-2^{-51}$ is finite and negative. The role of memory limits, BLAS and the release's
+array operations is checked separately by execution.
+
+\begin{theorem}[Signed consequence]\label{thm:consequence}
+For $n>2$, $\df=n-2$, and $r=\pm R/U$,
+\begin{align*}
+ E_\df(r)&=0,& E_\df(\proj(r))&=1,\\
+ M_i(E_\df(r))&=1,& M_i(E_\df(\proj(r)))&=1/n.
+\end{align*}
+\end{theorem}
+\begin{proof}
+The normalization gives $r^2>1$. Use the bounded transform theorem,
+then the marked-ranks formula for each threshold.
+\end{proof}
+
+\newpage
+\section{Practical effect and repair}
+
+The replay verifies the common trace for $j$ from 0 through 7, and
+checks the exact permutation calculation by varying the marked position.
+For $n=768$ the actual masked Student calculation gives 1, the
+absolute permutation probability for a perfect match is $1/768$, and
+the projected Student calculation gives 0. The theorem distinguishes
+the two ways of interpreting extremeness. Projection aims to preserve
+the intended continuous endpoint convention.
+
+For untied increasing ranks, the sample variance is $n(n+1)/12$
+by the sum-of-squares identity. Among sizes from 501 through 10,000
+the binary64 product rule yields an outward overshoot at 2,360 of
+the 9,500 sizes. The replay checks selected lengths against installed
+SciPy calls, including all sizes from 3 through 256. These measurements
+weight lengths equally. Differently ordered, incomplete or tied data
+need not produce these frequencies.
+
+Clipping the correlation before forming the transformation requires
+a constant amount of extra work on each pair's correlation matrix.
+The candidate leaves valid coefficients unchanged. Installed Spearman
+tests have the same outcomes under both policies. When rounding moves
+a perfect coefficient inward, the p-value can be small and positive.
+The candidate preserves that behavior. A separate defect occurs when
+a retained column is constant and a correlation mask is discarded.
+Projection cannot recover a discarded mask.
+
+\begin{thebibliography}{9}
+\bibitem{api} SciPy.
+\href{https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.spearmanr.html}{Spearman rank correlation}.
+\bibitem{perm} B. Phipson and G. K. Smyth.
+\href{https://doi.org/10.2202/1544-6115.1585}{Permutation p-values should
+never be zero}. Stat. Appl. Genet. Mol. Biol. 9 (2010).
+\bibitem{student} SciPy.
+\href{https://docs.scipy.org/doc/scipy/tutorial/stats/hypothesis_spearmanr.html}{Spearman correlation coefficient and asymptotic test}.
+\bibitem{masked} SciPy 1.18.1.
+\href{https://github.com/scipy/scipy/blob/e4e854eaa8f18d807cd3496028e257e36caa93cc/scipy/stats/_mstats_basic.py#L659-L687}{Pairwise omission and
+transformation}. NumPy 2.5.5.
+\href{https://github.com/numpy/numpy/blob/afcbc6d21a88a7b59c5bfe115198e24ed51b3dae/numpy/ma/extras.py#L1722-L1730}{Masked normalization}.
+\bibitem{ordinary} NumPy 2.5.5.
+\href{https://github.com/numpy/numpy/blob/afcbc6d21a88a7b59c5bfe115198e24ed51b3dae/numpy/lib/_function_base_impl.py#L3036-L3046}{Ordinary normalization and clipping}.
+\end{thebibliography}
+\end{document}

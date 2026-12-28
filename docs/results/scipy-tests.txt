@@ -1,0 +1,5 @@
+SciPy 1.18.1, pytest 9.2.0, hypothesis 6.177.1
+release
+58 passed, 1477 deselected, 1 warning in 0.31s
+candidate
+58 passed, 1477 deselected, 1 warning in 0.31s

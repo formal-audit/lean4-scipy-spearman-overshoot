@@ -1,0 +1,153 @@
+version: "v0.4"
+
+project:
+  name: "A perfect rank match with a reported p-value of one"
+  description: >-
+    In SciPy's masked Spearman path a one-unit overshoot of the correlation changes the
+    Student transform from its pole to zero. A family of tied ranks admits an exact
+    permutation calculation and a common binary64 rounding trace.
+  authors:
+    - The-Anh Vu-Le
+  responsible_maintainers:
+    - name: The-Anh Vu-Le
+      github: vltanh
+  license: Apache-2.0
+
+classification:
+  arxiv: ["math.NA", "stat.ME"]
+  msc2020: ["62G10", "65G50", "62-04"]
+
+sources:
+  - title: "A perfect rank match with a reported p-value of one"
+    type: original-proof
+    location: docs/paper/main.pdf
+    relationship: other
+    note: Mathematical analysis of the implementation model specified in the manuscript.
+  - title: "SciPy 1.18.1 masked Spearman computation"
+    type: software
+    location: "https://github.com/scipy/scipy/blob/e4e854eaa8f18d807cd3496028e257e36caa93cc/scipy/stats/_mstats_basic.py#L659-L687"
+    relationship: background
+    note: "Omission, normalization and clipping of the radicand."
+  - title: "NumPy 2.5.5 masked correlation"
+    type: software
+    location: "https://github.com/numpy/numpy/blob/afcbc6d21a88a7b59c5bfe115198e24ed51b3dae/numpy/ma/extras.py#L1722-L1730"
+    relationship: background
+    note: "Normalization by the product of rounded standard deviations."
+  - title: "SciPy issue 6061"
+    type: issue
+    location: "https://github.com/scipy/scipy/issues/6061"
+    relationship: background
+    note: "Related report of out-of-range masked Spearman coefficients."
+  - title: "Permutation P-values should never be zero"
+    type: article
+    location: "https://doi.org/10.2202/1544-6115.1585"
+    relationship: background
+    note: "Background on discrete permutation probabilities."
+
+related_formalizations: []
+
+status:
+  scope: >-
+    The proofs cover exact midranks in a single-high family, the squared absolute
+    permutation tail, a bounded Student transformation, a nearest-even normalization model
+    and projection of the coefficient. Integer significands use unbounded exponents. The
+    finite hardware range, assignment of software operations to the model, Student
+    distribution at the endpoints, runtime output and performance are justified separately.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+
+automation:
+  methods:
+    - method: agent
+      models: ["GPT-6"]
+      framework: Codex
+      tool_setup: >-
+        Lean 4.37.1, kernel proofs, transitive axiom checks and Lake Comparator.
+        The formalize-math-paper workflow (vltanh/formalize-math-paper 4.8.3)
+        guided the comparison of formal statements, software and mathematical claims.
+      cost:
+        wall_time: not tracked
+        spend_usd: not tracked
+        hardware: local machine
+      prompting_notes: Derive the mathematical mechanism and test its connection to the release.
+  spend_usd: not tracked
+  notes: Source verification, counterexamples and reproducible experiments are described in docs/CREDITS.md.
+
+fidelity:
+  divergences: >-
+    The proofs cover exact midranks in a single-high family, the squared absolute
+    permutation tail, a bounded Student transformation, a nearest-even normalization model
+    and projection of the coefficient. Integer significands use unbounded exponents. The
+    finite hardware range, assignment of software operations to the model, Student
+    distribution at the endpoints, runtime output and performance are justified separately.
+
+review:
+  status: agent-reviewed
+  reviewers:
+    - Mathematical and source review by automated assistants
+  notes: The experiments compare the modeled behavior with controls and the pinned release.
+
+alignment:
+  namespace: SpearmanOvershootChallenge
+  statements:
+    - source: "thm:ranks"
+      lean: SpearmanOvershootChallenge.midrank
+      module: Palomar.Solution
+      status: proved
+    - source: "thm:ranks"
+      lean: SpearmanOvershootChallenge.centered
+      module: Palomar.Solution
+      status: proved
+    - source: "thm:ranks"
+      lean: SpearmanOvershootChallenge.cross
+      module: Palomar.Solution
+      status: proved
+    - source: "thm:ranks"
+      lean: SpearmanOvershootChallenge.variance
+      module: Palomar.Solution
+      status: proved
+    - source: "thm:ranks"
+      lean: SpearmanOvershootChallenge.rho
+      module: Palomar.Solution
+      status: proved
+    - source: "thm:ranks"
+      lean: SpearmanOvershootChallenge.exact_tail
+      module: Palomar.Solution
+      status: proved
+    - source: "thm:decision"
+      lean: SpearmanOvershootChallenge.bounded
+      module: Palomar.Solution
+      status: proved
+    - source: "thm:decision"
+      lean: SpearmanOvershootChallenge.outside
+      module: Palomar.Solution
+      status: proved
+    - source: "thm:decision"
+      lean: SpearmanOvershootChallenge.closest
+      module: Palomar.Solution
+      status: proved
+    - source: "thm:decision"
+      lean: SpearmanOvershootChallenge.saturation
+      module: Palomar.Solution
+      status: proved
+    - source: "thm:binary"
+      lean: SpearmanOvershootChallenge.nearest_error
+      module: Palomar.Solution
+      status: proved
+    - source: "thm:binary"
+      lean: SpearmanOvershootChallenge.overshoot_iff
+      module: Palomar.Solution
+      status: proved
+    - source: "thm:binary"
+      lean: SpearmanOvershootChallenge.normalization
+      module: Palomar.Solution
+      status: proved
+    - source: "thm:binary"
+      lean: SpearmanOvershootChallenge.binary_trace
+      module: Palomar.Solution
+      status: proved
+    - source: "thm:consequence"
+      lean: SpearmanOvershootChallenge.consequence
+      module: Palomar.Solution
+      status: proved
