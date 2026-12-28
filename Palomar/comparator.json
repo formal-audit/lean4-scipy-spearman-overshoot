@@ -1,0 +1,28 @@
+{
+  "challenge_module": "Palomar.Challenge",
+  "solution_module": "Palomar.Solution",
+  "definition_names": [],
+  "enable_nanoda": true,
+  "theorem_names": [
+    "SpearmanOvershootChallenge.midrank",
+    "SpearmanOvershootChallenge.centered",
+    "SpearmanOvershootChallenge.cross",
+    "SpearmanOvershootChallenge.variance",
+    "SpearmanOvershootChallenge.rho",
+    "SpearmanOvershootChallenge.exact_tail",
+    "SpearmanOvershootChallenge.bounded",
+    "SpearmanOvershootChallenge.outside",
+    "SpearmanOvershootChallenge.closest",
+    "SpearmanOvershootChallenge.saturation",
+    "SpearmanOvershootChallenge.nearest_error",
+    "SpearmanOvershootChallenge.overshoot_iff",
+    "SpearmanOvershootChallenge.normalization",
+    "SpearmanOvershootChallenge.binary_trace",
+    "SpearmanOvershootChallenge.consequence"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}
